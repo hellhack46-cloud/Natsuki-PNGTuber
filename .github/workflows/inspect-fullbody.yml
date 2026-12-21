@@ -1,0 +1,37 @@
+name: Inspect Natsuki full-body assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inspect-fullbody.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install 7-Zip
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y 7zip
+      - name: Extract and list image assets
+        shell: bash
+        run: |
+          mkdir -p extracted
+          7zz x -y -oextracted natsukifullbody.rar
+          find extracted -type f -printf '%P\t%s bytes\n' | sort | tee file-list.txt
+      - name: Upload full-body assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: natsuki-fullbody-assets
+          path: |
+            extracted/
+            file-list.txt
+          if-no-files-found: error
+          retention-days: 1
