@@ -1,0 +1,30 @@
+name: Prepare Natsuki sprites
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract Composite archive
+        shell: bash
+        run: |
+          mkdir -p extracted
+          unzip -q "ZA Edits - Front Facing Natsuki (1).zip" -d extracted
+          echo "Extracted files:"
+          find extracted -type f | sort
+
+      - name: Upload extracted sprites
+        uses: actions/upload-artifact@v4
+        with:
+          name: natsuki-composite-extracted
+          path: extracted/
+          if-no-files-found: error
+          retention-days: 1
