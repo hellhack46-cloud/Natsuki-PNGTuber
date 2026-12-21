@@ -25,7 +25,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p extracted
-          7zz x -y -oextracted natsukifullbody.rar
+          7z x -y -oextracted natsukifullbody.rar
           find extracted -type f -printf '%P\t%s bytes\n' | sort | tee file-list.txt
       - name: Upload full-body assets
         uses: actions/upload-artifact@v4
