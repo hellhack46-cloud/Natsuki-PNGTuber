@@ -1,0 +1,53 @@
+name: Inspect Natsuki inactivity sprites
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/inspect-inactivity.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install extractor and image tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y 7zip python3-pil
+      - name: Extract and create contact sheet
+        shell: bash
+        run: |
+          mkdir -p extracted
+          7z x -y -oextracted natsukifullbodyv2.rar
+          find extracted -type f -printf '%P\t%s bytes\n' | sort | tee file-list.txt
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw
+          from pathlib import Path
+          files = sorted(Path("extracted").rglob("*"))
+          files = [p for p in files if p.suffix.lower() in {".png",".webp",".jpg",".jpeg"}]
+          thumbs=[]
+          for p in files:
+              im=Image.open(p).convert("RGBA")
+              im.thumbnail((300,360))
+              tile=Image.new("RGBA",(340,410),(245,245,245,255))
+              tile.alpha_composite(im,((340-im.width)//2,8))
+              ImageDraw.Draw(tile).text((10,380),p.name,fill=(20,20,20,255))
+              thumbs.append(tile.convert("RGB"))
+          sheet=Image.new("RGB",(340*len(thumbs),410),"white")
+          for i,t in enumerate(thumbs): sheet.paste(t,(340*i,0))
+          sheet.save("fullbody-v2-contact.jpg",quality=88)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: natsuki-inactivity-assets
+          path: |
+            extracted/
+            file-list.txt
+            fullbody-v2-contact.jpg
+          if-no-files-found: error
+          retention-days: 1
